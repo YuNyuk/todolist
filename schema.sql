@@ -86,7 +86,7 @@ create policy "own day notes" on public.todo_day_notes
     and exists (select 1 from public.todos t where t.id = todo_id and t.user_id = (select auth.uid()))
   );
 
--- 내가 정한 휴가 (이 날은 반복하는 일이 빠짐). 하루에 한 줄
+-- 내가 정한 휴가·출장·외근 (이 날은 반복하는 일이 빠짐). 하루에 한 줄
 create table if not exists public.days_off (
   user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
   day        date not null,
@@ -94,6 +94,8 @@ create table if not exists public.days_off (
   created_at timestamptz not null default now(),
   primary key (user_id, day)
 );
+-- 종류: vacation(휴가) / trip(출장) / field(외근)
+alter table public.days_off add column if not exists kind text not null default 'vacation' check (kind in ('vacation', 'trip', 'field'));
 alter table public.days_off enable row level security;
 drop policy if exists "own days off" on public.days_off;
 create policy "own days off" on public.days_off
